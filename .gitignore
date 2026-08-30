@@ -50,3 +50,6 @@ Sim/preview/gem_e4_preview.urdf
 Sim/Cartagena_GEM_E4_workspace/ros2_ws/src/gem_ws/
 Sim/Cartagena_GEM_E4_workspace/ros2_ws/src/gem-simulator/
 Software/teleop_serial/gem_gamepad_map.json
+
+.claude/
+.DS_Store
