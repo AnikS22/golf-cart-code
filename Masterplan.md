@@ -256,7 +256,7 @@
  - EPAS18 Ultra ECU (Autosport AS016-08 power + AS014-35 signal)
 
  Action items before firmware work:
- 1. Confirm DCE autonomous firmware is loaded onto the ECU. Standard EPAS18 firmware does NOT accept CAN Msg #3. If unknown, contact sales@dcemotorsport.com and reference the ECU's serial number printed on its case.
+ 1. Confirm DCE autonomous firmware is loaded onto the ECU. Standard EPAS18 firmware does NOT accept CAN Msg #3. If unknown, contact DCE Motorsport sales and reference the ECU's serial number printed on its case.
  2. Verify steering angle sensor calibration (LH stop bits < RH stop bits; see User Guide §10).
  3. Verify torque-zero calibration (power-cycle 3× procedure with no driver torque applied).
  4. Verify wiring matches DCE diagram (OneDrive/Motor/EPAS18_Wiring_Diagram_-_USA.pdf).
@@ -932,7 +932,7 @@
  ---
  PART G — OPEN QUESTIONS (CRITICAL — gate Phase 0 work)
 
- 1. DCE autonomous firmware on the EPAS18 ECU? Standard firmware does not respond to CAN Msg #3. If unknown, photograph the ECU's serial number (printed on case) and email sales@dcemotorsport.com. Without autonomous firmware, the steering plan stalls.
+ 1. DCE autonomous firmware on the EPAS18 ECU? Standard firmware does not respond to CAN Msg #3. If unknown, photograph the ECU's serial number (printed on case) and email DCE Motorsport sales. Without autonomous firmware, the steering plan stalls.
  2. GEM pack voltage — 48 V or 72 V? Determines DC-DC selection.
  3. GEM J1939 diag port location — where on the cart? (Probably under dash near OBD-II area.) Need this to wire the sniffer tap.
  4. Existing 3 working folders (Hardware/Software/Sim) — will be populated according to PART B.1.
@@ -945,7 +945,7 @@
  ---
  Quick action list (ordered, what to do this week)
 
- 1. Email DCE Motorsport (sales@dcemotorsport.com) about autonomous firmware status of your EPAS18 Ultra ECU. Send the ECU serial number.
+ 1. Contact DCE Motorsport sales about autonomous firmware status of your EPAS18 Ultra ECU. Send the ECU serial number.
  2. Probe the GEM throttle pedal Hall pair with a multimeter; record V1/V2 vs travel for both channels.
  3. Photograph the GEM traction controller under the seat (Sevcon Gen4 or Curtis 1238 — drives plausibility tuning).
  4. Hand-test EPAS backdrive (motor disconnected, can you turn the wheel?). Should be yes given the EPAS01 column has a clutch path; verify.
@@ -1029,7 +1029,7 @@ Before purchasing, ask the lab / neighboring labs / FAU surplus / Geomatics dept
 
 # PART G — OPEN QUESTIONS (CRITICAL — gate Phase 0 work)
 
-1. **DCE autonomous firmware on the EPAS18 ECU?** Standard firmware does not respond to CAN Msg #3. If unknown, photograph the ECU's serial number (printed on case) and email `sales@dcemotorsport.com`. Without autonomous firmware, the steering plan stalls.
+1. **DCE autonomous firmware on the EPAS18 ECU?** Standard firmware does not respond to CAN Msg #3. If unknown, photograph the ECU's serial number (printed on case) and email DCE Motorsport sales. Without autonomous firmware, the steering plan stalls.
 2. **GEM pack voltage** — 48 V or 72 V? Determines DC-DC selection.
 3. **GEM J1939 diag port location** — where on the cart? (Probably under dash near OBD-II area.) Need this to wire the sniffer tap.
 4. **Existing 3 working folders (Hardware/Software/Sim)** — will be populated according to PART B.1.
@@ -1043,7 +1043,7 @@ Before purchasing, ask the lab / neighboring labs / FAU surplus / Geomatics dept
 
 # Quick action list (ordered, what to do this week)
 
-1. Email DCE Motorsport (`sales@dcemotorsport.com`) about autonomous firmware status of your EPAS18 Ultra ECU. Send the ECU serial number.
+1. Contact DCE Motorsport sales about autonomous firmware status of your EPAS18 Ultra ECU. Send the ECU serial number.
 2. Probe the GEM throttle pedal Hall pair with a multimeter; record V1/V2 vs travel for both channels.
 3. Photograph the GEM traction controller under the seat (Sevcon Gen4 or Curtis 1238 — drives plausibility tuning).
 4. Hand-test EPAS backdrive (motor disconnected, can you turn the wheel?). Should be yes given the EPAS01 column has a clutch path; verify.

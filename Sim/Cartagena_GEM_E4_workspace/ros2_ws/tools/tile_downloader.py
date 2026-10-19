@@ -5,7 +5,7 @@ Uses the Map Tiles API directly (no Blosm). Reads region config from
 regions.json and downloads all glb tiles whose bounding volumes intersect
 the requested bbox, recursing until geometricError <= target_error_m.
 
-Usage: python3 tile_downloader.py <region>
+Usage: GOOGLE_MAPS_API_KEY=... python3 tile_downloader.py <region>
 
 Output: fau_world/<region>_tiles/*.glb  + manifest.json listing them.
 """
@@ -18,7 +18,11 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-API_KEY = "AIzaSyCKpmobWicRxBIqjJQUZYdbkbkis9bOVvM"
+API_KEY = os.environ.get("GOOGLE_MAPS_API_KEY")
+if not API_KEY:
+    sys.exit("tile_downloader.py: GOOGLE_MAPS_API_KEY is not set. Export a Google Maps "
+             "Platform key with the Map Tiles API enabled, e.g. "
+             "`export GOOGLE_MAPS_API_KEY=...`, then re-run.")
 API_HOST = "https://tile.googleapis.com"
 ROOT_URL = f"{API_HOST}/v1/3dtiles/root.json?key={API_KEY}"
 

@@ -14,7 +14,7 @@ Master plan: `~/.claude/plans/i-need-your-help-hashed-dongarra.md` (PART A — H
 
 ## Top action items (this week)
 
-1. Email `sales@dcemotorsport.com` — confirm autonomous firmware status of the cart's EPAS18 Ultra ECU (send ECU serial number from the case label).
+1. Contact DCE Motorsport sales — confirm autonomous firmware status of the cart's EPAS18 Ultra ECU (send ECU serial number from the case label).
 2. Probe GEM throttle pedal Hall pair with a multimeter; record V1/V2 vs travel for both channels.
 3. Photograph traction controller under driver seat (Sevcon Gen4 vs Curtis 1238).
 4. Hand-test EPAS backdrive (motor disconnected, can you turn the wheel?).

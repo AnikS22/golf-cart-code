@@ -94,35 +94,11 @@ Use tape measure to estimate (note as **approximate**, ±20 cm OK):
 
 ---
 
-## END-OF-VISIT EMAIL TO DCE
+## END-OF-VISIT VENDOR CHECK (SUPERSEDED)
 
-> **SUPERSEDED 2026-07-10 — NO LONGER NEEDED.** The autonomous firmware is
-> confirmed present and working: the column was bench-steered via CAN (cmd ID
-> 0x298 @ 250 kbps). The steering-firmware gate is CLOSED — you do not need to
-> email DCE. Kept below for historical reference only.
-
-Once you have item 1's serial number, send this email same-day. Without the autonomous firmware, the entire steering plan is blocked.
-
-> Subject: EPAS18 Ultra ECU — autonomous firmware availability
->
-> Hi DCE Motorsport,
->
-> I'm reviving an autonomous-vehicle research project at Florida Atlantic
-> University. We have an EPAS18 Ultra ECU installed on a Polaris GEM e4
-> (serial number: __________). Per User Guide §6 (Autonomous EPAS Operation),
-> autonomous control via CAN Msg #3 (ID 0x298) requires a firmware variant
-> purchased separately.
->
-> Could you tell me:
->   1. Is the autonomous firmware variant available for purchase today?
->   2. Pricing and lead time?
->   3. Can you confirm whether our specific ECU (serial above) was previously
->      flashed with the autonomous variant by the original 2020 team?
->   4. What's the recommended configuration (steering map values, torque
->      deadband, torque zero) for an LSV golf-cart application?
->
-> Many thanks,
-> [your name], FAU MPCR Lab
+Originally: ask DCE Motorsport whether the EPAS18 autonomous firmware was loaded.
+Superseded 2026-07-10: the column was bench-steered via CAN (0x298 @ 250 kbps), so the
+firmware is present and no vendor contact is needed.
 
 ---
 
@@ -137,6 +113,6 @@ Once you have item 1's serial number, send this email same-day. Without the auto
 ## AFTER THE VISIT
 
 1. Open `/Users/mpcr/Desktop/Golf Cart Code/Hardware/cart_inspection_2026-05-04.md` (you'll create this from the data gathered) and write up findings.
-2. Email DCE re: firmware (item 17 above).
+2. ~~Ask DCE re: firmware~~ (not needed, see above).
 3. Order Tier 1 procurement: Teensy 4.1 ×2, CANable 2.0, MCP4725 ×2, MCP6002, Omron G8HE, Belden 9841, Deutsch DT crimp kit. (~$250.) See `Hardware/system_design.md` PART I.
 4. Process the photos → if any open hardware questions are now answered, update `Masterplan.md` PART G accordingly.
