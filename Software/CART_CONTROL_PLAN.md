@@ -184,7 +184,7 @@ External connections:
 
 All button leads route to Pedals Aux Box via Channel D (driver-side floor under trim). 16-conductor 22 AWG MIL-spec bundle, DT04-12P at the box.
 
-### 1.6 Cable runs (skinny version of `Masterplan.md` PART A.14)
+### 1.6 Cable runs (skinny version of `docs/internal/Masterplan.md` PART A.14)
 
 | Channel | From → To | Length | What's in it |
 |---|---|---|---|

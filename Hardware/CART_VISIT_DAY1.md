@@ -115,4 +115,4 @@ firmware is present and no vendor contact is needed.
 1. Open `/Users/mpcr/Desktop/Golf Cart Code/Hardware/cart_inspection_2026-05-04.md` (you'll create this from the data gathered) and write up findings.
 2. ~~Ask DCE re: firmware~~ (not needed, see above).
 3. Order Tier 1 procurement: Teensy 4.1 ×2, CANable 2.0, MCP4725 ×2, MCP6002, Omron G8HE, Belden 9841, Deutsch DT crimp kit. (~$250.) See `Hardware/system_design.md` PART I.
-4. Process the photos → if any open hardware questions are now answered, update `Masterplan.md` PART G accordingly.
+4. Process the photos → if any open hardware questions are now answered, update `docs/internal/Masterplan.md` PART G accordingly.

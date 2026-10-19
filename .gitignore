@@ -53,3 +53,6 @@ Software/teleop_serial/gem_gamepad_map.json
 
 .claude/
 .DS_Store
+
+# Agent notes (local only)
+CLAUDE.md

@@ -117,8 +117,8 @@ cat <<EOF
   Symlinked into Claude Code at: $MEMORY_LINK
 
   Next steps (project-specific):
-    1. Read STATUS.md for current status + timeline
-    2. Read Masterplan.md for full architecture
+    1. Read docs/internal/STATUS.md for current status + timeline
+    2. Read docs/internal/Masterplan.md for full architecture
     3. macOS sim env:  bin/sim_macos.sh
     4. URDF preview:   bin/preview_urdf.sh, then drag into Foxglove
 ────────────────────────────────────────────────────────────────────

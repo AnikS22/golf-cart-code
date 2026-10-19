@@ -18,7 +18,7 @@ exactly like drive.py / brake.py, but sourced from a gamepad instead of the keyb
 ──────────────────────────── SAFETY — READ FIRST ────────────────────────────
   * STEERING MOVES THE FRONT WHEELS. Jack the front axle up or clear the area.
   * The brake actuator strokes in the air — it is NOT mechanically coupled to
-    the pedal yet (CLAUDE.md), so it does NOT stop the cart. It only demonstrates
+    the pedal yet (see docs/internal/STATUS.md), so it does NOT stop the cart. It only demonstrates
     actuator control.
   * DEADMAN: nothing actuates unless you HOLD the deadman button (default RB).
     Release it (or quit, or unplug) and both firmwares recenter/release within
