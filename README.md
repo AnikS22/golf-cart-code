@@ -216,7 +216,7 @@ media/           images used in this README
 ## Team and credits
 
 - **FAU Machine Perception and Cognitive Robotics Lab (MPCR)**, advisor **Dr. William Hahn**.
-- **Contributors to this repository:** Anik Sahai, Angel Mercedes, Wen-Chung (Andy) Cheng.
+- **Contributors to this repository:** Anik Sahai, Angel Mercedes, and another lab contributor.
 - **2019-2020 team:** the original MPCR golf cart group, whose steering and brake code is kept in
   `Old_code/` and whose brake diagrams appear above (Louis-Christophe Fortier).
 - **Simulation base:** the Cartagena GEM e4 Gazebo workspace, the UIUC Robotics
