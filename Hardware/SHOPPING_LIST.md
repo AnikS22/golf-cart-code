@@ -17,7 +17,7 @@ This tier unlocks **bench-bringup of the two Teensies + CAN bus** before they go
 | 3 | TJA1051T/3 CAN transceiver breakout | 4 | Amazon | "TJA1051T/3 module" (4-pack) | 4 | 16 |
 | 4 | Adafruit MCP4725 DAC breakout | 2 | Amazon | "Adafruit MCP4725 12-bit DAC" | 7 | 14 |
 | 5 | MCP6002 op-amp (DIP-8, 5-pack) | 1 | Amazon | "MCP6002 op-amp DIP" | 6 | 6 |
-| 6 | Omron G8HE-1A7T DPDT auto relay | 2 | Mouser / DigiKey | Mouser part `653-G8HE-1A7T-DC12` | 7 | 14 |
+| 6 | Omron G5V-2-DC12 DPDT relay (NOT G8HE-1A7T — SPST-NO) | 2 | Mouser / DigiKey | Mouser part `653-G5V-2-DC12` | 7 | 14 |
 | 7 | TI ISO1042 isolated CAN transceiver (breakout) | 1 | DigiKey | DigiKey `296-ISO1042BDWVR-ND` + breakout PCB OR Amazon "ISO1042 breakout" | 12 | 12 |
 | 8 | PC817 optoisolator (10-pack) | 1 | Amazon | "PC817 optoisolator DIP 10pcs" | 5 | 5 |
 | 9 | Adafruit MPR121 cap-touch breakout | 1 | Amazon | "Adafruit MPR121 capacitive touch" | 8 | 8 |

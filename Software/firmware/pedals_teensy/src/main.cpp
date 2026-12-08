@@ -60,16 +60,27 @@ constexpr uint8_t PIN_WHEEL_TOUCH   = 8;   // MPR121 IRQ (active LOW on touch)
 // pins 9, 10, A0 freed by Kartech transition (formerly BTS7960 PWM + pot ADC).
 // CAN3 (pins 30/31) is now used for the Kartech J1939 bus instead.
 
+// Real-pedal sense (for `p` readout + `m` mirror mode). Tap each pedal wiper on
+// the PEDAL side of the relay (NC contact) through a 10k/10k divider — the
+// Teensy ADC is 3.3 V max and the pedal swings up to ~5 V. Teensy GND must be
+// tied to the pedal's sensor ground (the wire that reads 0 V on the pedal plug).
+constexpr uint8_t PIN_PEDAL_T1      = A0;  // pin 14
+constexpr uint8_t PIN_PEDAL_T2      = A1;  // pin 15
+constexpr float   PEDAL_DIV         = 2.0f;  // ponytail: calibration knob — measure real ratio with a meter
+static float read_pedal_v(uint8_t pin) { return analogRead(pin) / 4095.0f * 3.3f * PEDAL_DIV; }
+bool g_mirror = false;  // `m`: relay ON, DACs copy the live pedal
+
 // ─── Throttle calibration (CART_VISIT_DAY1 §4 — TUNE BEFORE FLIGHT) ─────────
-// At pedal rest: V1 ≈ 0.8 V, V2 ≈ 4.2 V (CTS-style mirrored Hall pair)
-// At pedal full: V1 ≈ 4.2 V, V2 ≈ 0.8 V
-// MCP4725 outputs 0..VDD (5V). The op-amp buffer presents 1 kΩ source to controller.
-// Convert V → 12-bit DAC code: code = round(V/5.0 * 4095)
+// MEASURED 2026-07-30 (~/Desktop/pedal_sweep.csv, 263k samples). NOT mirrored:
+// both channels rise together, V2 = 2.074*V1 - 0.094 (p99 err 0.09 V).
+//   V1 ("A"): rest 0.573 V, full ~1.54 V
+//   V2 ("E"): rest 1.087 V, full ~3.10 V
+// The old 0.8/4.2 mirrored guess put V2 at 4.2 V at rest → ECU rejects it.
 constexpr float DAC_VREF_V             = 5.0f;
-constexpr float V_REST_V1              = 0.8f;
-constexpr float V_FULL_V1              = 4.2f;
-constexpr float V_REST_V2              = 4.2f;
-constexpr float V_FULL_V2              = 0.8f;
+constexpr float V_REST_V1              = 0.573f;
+constexpr float V_FULL_V1              = 1.54f;
+constexpr float V_REST_V2              = 1.087f;
+constexpr float V_FULL_V2              = 3.10f;
 
 static inline uint16_t volts_to_code(float v) {
     if (v < 0) v = 0;
@@ -404,6 +415,8 @@ static void print_serial_help() {
     Serial.println(F("  clutch off   clutch_off frame"));
     Serial.println(F("  full         brake_full preset"));
     Serial.println(F("  release      release_to_stock preset"));
+    Serial.println(F("  p            print real pedal T1/T2 volts"));
+    Serial.println(F("  m            mirror: relay ON, DACs copy pedal (m again = off)"));
     Serial.println(F("  s            status snapshot"));
     Serial.println(F("  x            clear all overrides"));
     Serial.println(F("  ?            this help"));
@@ -429,7 +442,17 @@ static void process_serial() {
         } else if (p[0] == 'x' || p[0] == 'X') {
             g_serial_brake_override    = -1;
             g_serial_throttle_override = -1;
+            g_mirror                   = false;
             Serial.println(F("[serial] overrides cleared"));
+        } else if (p[0] == 'p' && p[1] == 0) {
+            Serial.print(F("[pedal] T1=")); Serial.print(read_pedal_v(PIN_PEDAL_T1), 3);
+            Serial.print(F(" V  T2="));     Serial.print(read_pedal_v(PIN_PEDAL_T2), 3);
+            Serial.println(F(" V"));
+        } else if (p[0] == 'm' && p[1] == 0) {
+            g_mirror = !g_mirror;
+            g_serial_throttle_override = -1;
+            Serial.println(g_mirror ? F("[serial] MIRROR ON (relay ON, DAC = pedal)")
+                                    : F("[serial] mirror off"));
         } else if (p[0] == 's' && (p[1] == 0 || p[1] == ' ')) {
             Serial.print(F("state=")); Serial.print(int(g_master_state));
             Serial.print(F(" fault=0x")); Serial.print(g_fault_flags, HEX);
@@ -481,13 +504,16 @@ static void process_serial() {
 static void drive_outputs() {
     // Relay: energized when ACTIVE (normal) OR when serial throttle override is set
     const bool serial_throttle_active = (g_serial_throttle_override >= 0);
-    const bool relay_on = serial_throttle_active ||
+    const bool relay_on = g_mirror || serial_throttle_active ||
                           (g_master_state == MASTER_STATE_ACTIVE && g_thr.enable);
-    digitalWrite(PIN_RELAY_COIL, relay_on ? HIGH : LOW);
 
-    // Throttle: write DAC pair (will be ignored if relay is open)
+    // Throttle: write DAC pair BEFORE closing the relay, so the controller
+    // never sees a stale/high value at switchover (high-pedal lockout).
     uint16_t throttle = 0;
-    if (serial_throttle_active) {
+    if (g_mirror) {
+        dac1.setVoltage(volts_to_code(read_pedal_v(PIN_PEDAL_T1)), false);
+        dac2.setVoltage(volts_to_code(read_pedal_v(PIN_PEDAL_T2)), false);
+    } else if (serial_throttle_active) {
         throttle = (uint16_t)g_serial_throttle_override;
         if (throttle > 250) throttle = 250;  // governor cap, even on bench
     } else if (relay_on) {
@@ -500,7 +526,8 @@ static void drive_outputs() {
             if (throttle > 250) throttle = 250;  // ~25% throttle ≈ 5 mph
         }
     }
-    set_throttle_dacs(throttle);
+    if (!g_mirror) set_throttle_dacs(throttle);
+    digitalWrite(PIN_RELAY_COIL, relay_on ? HIGH : LOW);
 
     // Brake — Kartech 1A001HAJ on CAN3 (J1939, 250 kbps).
     //
@@ -550,6 +577,8 @@ void setup() {
     Serial.print("[pedals] FW v");
     Serial.print(PEDALS_FW_VERSION);
     Serial.println(" booting");
+
+    analogReadResolution(12);
 
     // I²C + DACs
     Wire.begin();

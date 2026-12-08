@@ -73,7 +73,7 @@ Master plan: `~/.claude/plans/i-need-your-help-hashed-dongarra.md`. This doc is 
 |---|---|---|
 | DACs (mirrored pair) | 2× **MCP4725** I²C 12-bit | I²C to Pedals Teensy |
 | Op-amp buffers | **MCP6002** dual rail-to-rail | — |
-| Failsafe relay | **Omron G8HE-1A7T** DPDT auto, 12 V coil | Coil energized only in ACTIVE state |
+| Failsafe relay | **Omron G5V-2-DC12** DPDT, 12 V coil (G8HE-1A7T is SPST-NO — wrong part) | Coil energized only in ACTIVE state |
 | Pedal harness tap | T-junction into existing GEM Hall pair | Existing GEM connector (probably Molex MX150 — verify) |
 
 ### C.4 Brake (Phase 2 — actuator already procured from 2020 team)
