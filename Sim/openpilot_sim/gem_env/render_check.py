@@ -60,7 +60,7 @@ try:
 
     # Drive forward a bit (throttle, no steer) to get a moving frame.
     frame = None
-    for i in range(30):
+    for _ in range(30):
         obs, r, term, trunc, info = env.step([0.0, 0.6])
         if term or trunc:
             obs, _ = env.reset()

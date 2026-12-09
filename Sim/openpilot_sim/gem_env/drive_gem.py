@@ -65,7 +65,7 @@ try:
 
     if args.window:
         print("Live window open — close it or Ctrl-C to stop.")
-        for i in range(args.steps):
+        for _ in range(args.steps):
             obs, r, term, trunc, info = env.step([0, 0])   # IDM overrides the action
             env.render(mode="human")
             if term or trunc:

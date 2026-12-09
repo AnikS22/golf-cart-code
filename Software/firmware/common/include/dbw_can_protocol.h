@@ -233,20 +233,19 @@ typedef struct __attribute__((packed)) {
 typedef struct __attribute__((packed)) {
     uint8_t map;                   /* D0: 0=local, 1–5=autonomous map (higher=faster response) */
     uint8_t torque_a;              /* D1: 128=zero, range 64–192 */
-    uint8_t torque_b;              /* D2: 255 - torque_a (mirror) */
-    uint8_t reserved[5];
+    uint8_t reserved[6];           /* D2..D7: zero. The manual's mirror byte is not used by this ECU. */
 } epas_msg3_t;
 
 /* Helper: build epas_msg3_t from a signed torque demand (-64..+64).
- * Positive torque_demand = right turn. Choose map per response speed:
- *   1 = gentle, 5 = aggressive. Start with 2-3 for smooth driving. */
+ * Frame is {map, 128 + torque, 0, 0, 0, 0, 0, 0}, the layout proven on the
+ * bench 2026-07-10 (see steer_test_teensy). Positive torque_demand = right turn.
+ * Map 1 = gentle, 5 = aggressive; the bench used map 1. */
 static inline epas_msg3_t epas_make_demand(uint8_t map_1to5, int8_t torque_demand) {
     epas_msg3_t m = {0};
     if (torque_demand > 64)  torque_demand = 64;
     if (torque_demand < -64) torque_demand = -64;
     m.map      = map_1to5;
     m.torque_a = (uint8_t)(128 + torque_demand);
-    m.torque_b = (uint8_t)(255 - m.torque_a);
     return m;
 }
 
