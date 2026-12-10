@@ -17,7 +17,7 @@ import subprocess
 import tempfile
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, ExecuteProcess, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
 from launch_ros.actions import Node
@@ -27,7 +27,6 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     pkg_gem_sim = FindPackageShare("gem_sim")
-    pkg_ros_gz_sim = FindPackageShare("ros_gz_sim")
 
     # ─── Args ───
     world_arg = DeclareLaunchArgument(
@@ -46,9 +45,7 @@ def generate_launch_description():
         description="Run Gazebo server-only (no GUI). Use true on a headless box like the Jetson over SSH.",
     )
 
-    world = LaunchConfiguration("world")
     use_sim_time = LaunchConfiguration("use_sim_time")
-    headless = LaunchConfiguration("headless")
 
     # World file lives in pure_pursuit/worlds/ for now. When we extend to
     # full FAU campus we'll move worlds into gem_sim/worlds/ to keep

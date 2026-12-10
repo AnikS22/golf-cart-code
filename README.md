@@ -139,8 +139,8 @@ Last checked against [`docs/internal/STATUS.md`](docs/internal/STATUS.md) (2026-
 
 | Track | State |
 |---|---|
-| Steering under direct computer control | Done on the bench: EPAS18 steered over CAN (`0x298`, 250 kbps) |
-| Braking under direct computer control | Done on the bench: Kar-Tech actuator tracks commands; pedal linkage still mechanical work |
+| Steering under direct computer control | Done on the bench with `steer_test_teensy`: EPAS18 steered over CAN (`0x298`, 250 kbps). The main `motion_teensy` firmware does not steer yet |
+| Braking under direct computer control | Done on the bench with `brake_test_teensy`: Kar-Tech actuator tracks commands. `pedals_teensy` still uses the old brake frame; pedal linkage still mechanical work |
 | Gamepad drive (Jetson to Teensies over USB serial) | Working on the bench |
 | Jetson `gem_dbw_bridge` | Implemented and smoke-tested (opens `can0`, heartbeat byte-exact in loopback) |
 | ROS to Teensy integration over the DBW CAN bus | Planned, not started ([plan](Software/ROS_INTEGRATION_PLAN.md)) |

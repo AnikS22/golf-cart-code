@@ -91,10 +91,9 @@ Motion Teensy receives 0x110:
 6. PI controller:
      torque_demand = clip( Kp * err + Ki * integral(err), -64, 64 )
 7. Pack to EPAS Msg #3:
-     map = 2  (start with map 2; tune up to 3-4 if response too slow)
-     TorqueA = 128 + torque_demand          # (range 64-192)
-     TorqueB = 255 - TorqueA                # (mirror)
-8. Transmit at 200 Hz to EPAS bus.
+     ID 0x298, frame {map, 128 + torque_demand, 0, 0, 0, 0, 0, 0}
+     (range 64-192; no mirror byte; bench used map 1, 100 Hz)
+8. Transmit to the EPAS bus (100 Hz proven on the bench; 200 Hz not yet tested).
 ```
 
 The PI gains start small (Kp = 0.2 bit/centideg, Ki = 0.05) and tune by step-response on the bench. EPAS internal motor loop handles the actual current/PWM — we are commanding **torque demand**, not motor PWM directly. EPAS18 maps the torque demand through its selected steering map (1–5) into motor duty.

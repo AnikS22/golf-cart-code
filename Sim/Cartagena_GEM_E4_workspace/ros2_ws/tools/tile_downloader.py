@@ -167,7 +167,7 @@ def main():
 
     target_center, target_radius = bbox_to_ecef_sphere(bbox, bbox_alt_low, bbox_alt_high)
     print(f"[{region}] target_err={target_err}m  bbox center={target_center}  r={target_radius:.1f}m")
-    print(f"Fetching root tileset...")
+    print("Fetching root tileset...")
     root = http_get_json(ROOT_URL)
 
     tiles = []
