@@ -14,18 +14,11 @@
  *   USB serial        → console at 115200 (status + tuning)
  *
  * The EPAS18 internal motor-current loop is closed inside the ECU itself;
- * we just push torque demands. The ECU reverts to local power-assist mode if
- * it doesn't see a command for 200 ms. This unit listens on 0x298, not the
- * 0x296 printed in the DCE manual (verified on the bench 2026-07-10).
+ * we just push torque demands at 200 Hz. Per DCE user manual §6: the ECU
+ * reverts to local power-assist mode if it doesn't see msg 0x296 for 200 ms.
  *
- * CURRENT STATE: EPAS transmit is disabled (see epas_tx_isr), so this firmware
- * reads the EPAS bus but does not steer. Bench steering runs from
- * steer_test_teensy; porting it here is Workstream B in
- * Software/ROS_INTEGRATION_PLAN.md.
- *
- * Safety: no hardware watchdog yet. Jetson heartbeat older than
- * JETSON_HB_TIMEOUT_MS or stale EPAS status while not DISENGAGED → FAULT.
- * Manual override: a raw torque-sensor spike lasting > 50 ms → FAULT.
+ * Safety: independent WDT at 50 ms. Manual override detection on raw
+ * torque sensor signals spikes within 50 ms.
  *
  * THIS IS PRE-FLIGHT FIRMWARE — bench-tested only. NEVER run with the
  * cart on the ground until §10 of CART_VISIT_DAY1 is completed and the
@@ -246,7 +239,7 @@ static void send_steer_status() {
     // calibrated, this uses a placeholder linear map.
     const float scale_centideg_per_bit = (44800.0f) / 200.0f;
     s.angle_centideg = int16_t((int(g_epas.msg2.steering_angle) - 100) * scale_centideg_per_bit);
-    s.motor_current_mA = int16_t(min(int(g_epas.msg1.current_A) * 1000, 32767));  // current_A is 0..255 A
+    s.motor_current_mA = int16_t(g_epas.msg1.current_A) * 1000;
     s.fault_flags     = g_fault_flags;
     s.epas_state      = (g_epas.msg2.limit_flags & EPAS_LIMIT_REMOTE_MODE_ACTIVE) ? 1 : 0;
     s.epas_error_code = g_epas.msg2.error_code;

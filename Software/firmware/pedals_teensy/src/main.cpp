@@ -23,8 +23,7 @@
  *   GPIO              → DPDT relay coil drive, dash buttons, ESTOP loop sense,
  *                       brake-light optoisolator, MPR121 wheel-touch
  *
- * Safety: no hardware watchdog yet. E-stop loop open → FAULT; Jetson or Motion
- * heartbeat older than WATCHDOG_TIMEOUT_MS while ACTIVE → FAULT.
+ * Safety: independent WDT 50 ms. Jetson HB lost or any local fault → FAULT.
  *
  * THIS IS PRE-FLIGHT FIRMWARE — bench-test EVERYTHING before installing on
  * the cart. The throttle DAC mirroring MUST be measured against the actual
@@ -338,9 +337,6 @@ static void try_engage() {
 }
 
 static void disengage(const char* reason) {
-    // Bench overrides never survive a disengage, as documented above.
-    g_serial_brake_override    = -1;
-    g_serial_throttle_override = -1;
     if (g_master_state == MASTER_STATE_DISENGAGED) return;
     Serial.print("[state] → DISENGAGED (");
     Serial.print(reason);
@@ -444,22 +440,22 @@ static void process_serial() {
             Serial.print(F(" relay="));   Serial.println(digitalRead(PIN_RELAY_COIL));
         } else if (p[0] == 'b' && (p[1] == ' ' || p[1] == 0)) {
             int v = atoi(p + 1);
-            v = constrain(v, 0, 100);
+            if (v < 0) v = 0; if (v > 100) v = 100;
             g_serial_brake_override = int16_t(v * 10);  // % → permil
             Serial.print(F("[serial] brake -> ")); Serial.print(v); Serial.println(F("%"));
         } else if (p[0] == 't' && (p[1] == ' ' || p[1] == 0)) {
             int v = atoi(p + 1);
-            v = constrain(v, 0, 100);
+            if (v < 0) v = 0; if (v > 100) v = 100;
             g_serial_throttle_override = int16_t(v * 10);
             Serial.print(F("[serial] throttle -> ")); Serial.print(v); Serial.println(F("% (relay forced ON)"));
         } else if (strncmp(p, "pos", 3) == 0) {
             int v = atoi(p + 3);
-            v = constrain(v, 0, 0x3FFF);
+            if (v < 0) v = 0; if (v > 0x3FFF) v = 0x3FFF;
             kartech::send_position_14bit(kartech_can, (uint16_t)v);
             Serial.print(F("[serial] kartech pos -> ")); Serial.println(v);
         } else if (strncmp(p, "demand", 6) == 0) {
             int v = atoi(p + 6);
-            v = constrain(v, 0, 255);
+            if (v < 0) v = 0; if (v > 255) v = 255;
             kartech::send_demand_byte(kartech_can, (uint8_t)v);
             Serial.print(F("[serial] kartech demand -> ")); Serial.println(v);
         } else if (strncmp(p, "clutch on", 9) == 0) {

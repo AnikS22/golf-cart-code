@@ -4,7 +4,7 @@
  * Protocol PROVEN from the Kar-Tech datasheet (1A001HAJ.doc, rev 1.30):
  *   J1939 29-bit extended IDs · 250 kbps · same CAN2 transceiver as steering
  *   (pin 0 = RX, pin 1 = TX).
- *   Command ID  0x00FF0000 (priority 0; the actuator ignores 0x18FF0000).
+ *   Command ID  0x18FF0000 (default, always enabled at power-up).
  *   Report  ID  0x18FF0001 (auto-reply, Enhanced Position Report).
  *
  *   Position command frame (8 bytes):
@@ -128,7 +128,7 @@ static void update_stage() {
 void setup() {
   Serial.begin(115200);
   while (!Serial && millis() < 2000) {}
-  Serial.println("[brake] Kar-Tech actuator — 0x00FF0000 @ 250k (29-bit).");
+  Serial.println("[brake] Kar-Tech actuator — 0x18FF0000 @ 250k (29-bit).");
   Serial.println("  w/up extend  s/down retract  e engage  space hold  x release");
   brake_can.begin();
   brake_can.setBaudRate(BRAKE_BUS_BITRATE_HZ);

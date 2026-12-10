@@ -42,14 +42,14 @@ Buses: DBW 500k · EPAS 250k · Kar-Tech J1939 250k · GEM J1939 250k (READ-ONLY
 
 ## 3. Workstream A — reconcile disproven facts (BLOCKS everything; do first)
 
-- **A1** *(done 2026-12-09)* `dbw_can_protocol.h:243-251` — delete `epas_make_demand()` mirror-byte logic
+- **A1** `dbw_can_protocol.h:243-251` — delete `epas_make_demand()` mirror-byte logic
   (`torque_b = 255 - torque_a`); replace with a builder emitting
   `{map, 128+torque, 0,0,0,0,0,0}`. Drop/zero `epas_msg3_t.torque_b` (`:236`).
   (Bench-proven: no mirror byte — see `steer_test_teensy/src/main.cpp:69-70`.)
 - **A2** `common/include/kartech_brake.h` — TX ID `0x00FF0080` → **`0x00FF0000`** (SA 0,
   priority 0); byte3 encoding → `(clutch<<7)|(motor<<6)|(DPOS_HI 5 bits)`; position band
   → **`counts = inches*1000 + 500`, range 550–3450** (from `brake_test_teensy:39-45`).
-- **A3** *(done 2026-12-09, except the Kar-Tech brake band, which waits on A2)* Stale prose only (no logic): `motion_teensy/main.cpp:16-18` (0x296→0x298);
+- **A3** Stale prose only (no logic): `motion_teensy/main.cpp:16-18` (0x296→0x298);
   `dbw_translation_architecture.md:95` (mirror step) + brake band; brake_test/sniff
   header comments still print `0x18FF0000` though the `#define` is `0x00FF0000`.
 
