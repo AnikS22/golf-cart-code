@@ -37,6 +37,38 @@ pio run -t upload                  # flash (Teensy plugged in via USB)
 pio device monitor -b 115200       # serial console
 ```
 
+## Software-in-the-loop test (no hardware at all) — run before every flash
+
+`motion_teensy` and `pedals_teensy` compile unmodified for the Mac against a host
+HAL (`Sim/sidewalk_sim/sil/hal/`) and run against simulated EPAS18 / Kar-Tech /
+GEM-controller / E-stop-loop models that speak the real wire protocols:
+
+```bash
+cd Sim/sidewalk_sim
+.venv/bin/python -m gemsys.selftest     # 25 checks in ~5 s: engage, steer, brake,
+                                        # soft + HW e-stop, watchdogs, wheel grab...
+```
+
+The whole-system sim (`gemsys.run_system`) drives the same firmware images inside
+the MetaUrban world. Changes made 2026-12-17 after SIL found them (all compile for
+the Teensy with `pio run`; **none flashed yet** — bench-verify before the cart):
+
+- `kartech_brake.h`: command ID `0x00FF0080` → **`0x00FF0000`** (the bench-proven
+  ID; the actuator ignored every frame the Pedals firmware sent), datasheet count
+  encoding + clutch-before-motor sequencing. `POS_RELEASE`/`POS_FULL` are
+  placeholders until the linkage kit is fitted.
+- `dbw_can_protocol.h`: steering angle **centideg → decideg** (int16 centideg
+  capped the handwheel at ±327.67° = 20.5° road wheel; lock is 448°). The ROS
+  bridge was updated to match.
+- Motion: EPAS TX re-enabled and gated on ACTIVE (was a bench hack / RX-only);
+  follows the Pedals master state (it never left DISENGAGED before); angle sign
+  fixed (sensor bits grow right, protocol is left-positive); 3.6°/bit
+  placeholder scale; low-gain PI + deadband kick + slew limit for the 10 Hz angle.
+- Pedals: FAULT is **fail-to-applied** (brake 600‰) while the actuator has power;
+  Motion FAULT now faults the system; the Jetson heartbeat `state` byte carries
+  operator requests (FAULT = soft e-stop, ACTIVE edge = engage from ARMED,
+  ACTIVE→DISENGAGED edge = disengage). ARM stays a physical dash button.
+
 ## Bench test (no cart needed)
 
 ```bash

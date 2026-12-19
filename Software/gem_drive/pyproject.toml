@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gem-drive"
+version = "0.1.0"
+description = "GEM E4 cart runtime: one camera + GPS -> comma-style model -> DBW CAN (shared with the sim)"
+requires-python = ">=3.10"
+# OpenCV is deliberately not listed: on the Jetson use JetPack's (python3-opencv);
+# elsewhere `pip install opencv-python-headless`.
+dependencies = ["numpy"]
+
+[project.optional-dependencies]
+cart = ["python-can>=4", "pyserial", "onnxruntime"]   # Jetson: onnxruntime-gpu wheel from the Jetson Zoo
+dev = ["torch", "onnx", "onnx2torch", "onnxruntime"]    # training, .pt checkpoints, export_onnx
+
+[tool.setuptools]
+packages = ["gem_drive"]

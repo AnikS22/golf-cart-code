@@ -111,6 +111,6 @@ Buses: DBW 500k · EPAS 250k · Kar-Tech J1939 250k · GEM J1939 250k (READ-ONLY
 
 UIUC `gem_ws`, Autoware Universe. `Sim/.../sim_dbw_bridge` already mirrors `/dbw/cmd` +
 `/vehicle/*`, so teleop and (later) autonomy nodes run unchanged against sim or real —
-keep that interface fixed. References: `.claude/memory/reference_epas18_ultra.md`,
-`reference_kartech_brake.md`, `Software/dbw_translation_architecture.md`,
+keep that interface fixed. References: `docs/internal/reference_epas18_ultra.md`,
+`docs/internal/reference_kartech_brake.md`, `Software/dbw_translation_architecture.md`,
 `Software/CART_CONTROL_PLAN.md`.

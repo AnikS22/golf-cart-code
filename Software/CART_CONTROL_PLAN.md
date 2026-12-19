@@ -57,7 +57,7 @@ Brake actuator (Bowden cable / linear actuator) is **NOT** in this Phase 1 plan 
 | 3 | USB↔CAN dongle | CANable 2.0 (candleLight firmware) | $45 | laptop |
 | 4 | DAC (×2) | Adafruit MCP4725 breakout | $5 ea | Pedals Aux Box |
 | 5 | Op-amp (×2 chips) | MCP6002 dual rail-to-rail | $1 ea | Pedals Aux Box |
-| 6 | Failsafe relay | Omron G8HE-1A7T DPDT auto, 12 V coil | $7 | Pedals Aux Box |
+| 6 | Failsafe relay | Omron G5V-2-DC12 DPDT, 12 V coil (not G8HE-1A7T: that is SPST-NO) | $7 | Pedals Aux Box |
 | 7 | Isolated J1939 transceiver | TI ISO1042 breakout | $10 | Pedals Aux Box |
 | 8 | E-stop button (×2) | IDEC XA1E-BV4U02R 22 mm NC | $20 ea | dash + passenger |
 | 9 | Safety contactor | TE Kilovac LEV200 (200 A, 12 V coil) | $90 | Under-Seat Safety Box |
@@ -120,11 +120,12 @@ External connections:
   │   ├─ pin 13 (LED status)                                              │
   │   └─ +5V / GND from Pololu D24V50F5                                   │
   │                                                                       │
-  │  G8HE DPDT relay (energized = autonomy):                              │
-  │   COM-A ─── pedal Hall #1 ──┐ NC ─── traction controller V1 (default) │
-  │                              ┘ NO ─── DAC1 buf out                    │
-  │   COM-B ─── pedal Hall #2 ──┐ NC ─── traction controller V2 (default) │
-  │                              ┘ NO ─── DAC2 buf out                    │
+  │  DPDT relay, e.g. Omron G5V-2-DC12 (energized = autonomy):            │
+  │   COM-A ─── controller pedal input #1                                 │
+  │             NC-A ─── pedal wiper #1 (default)   NO-A ─── DAC1 buf out │
+  │   COM-B ─── controller pedal input #2                                 │
+  │             NC-B ─── pedal wiper #2 (default)   NO-B ─── DAC2 buf out │
+  │   COM must be the CONTROLLER side, or energizing floats its input.    │
   │                                                                       │
   └───────────────────────────────────────────────────────────────────────┘
 ```
@@ -133,10 +134,10 @@ External connections:
 - **DBW CAN connector**: DT04-4P
 - **J1939 tap**: 2-cond shielded into GEM diag port (CAN-H + CAN-L only; GND via chassis)
 - **Pedal harness**: cut into existing GEM throttle connector. T-junction:
-  - Pedal Hall #1 → relay COM-A
-  - Pedal Hall #2 → relay COM-B
-  - Traction controller V1 in → relay NC-A (resting) / NO-A (DAC active)
-  - Traction controller V2 in → relay NC-B / NO-B
+  - Traction controller pedal input #1 → relay COM-A; #2 → COM-B
+  - Pedal wiper #1 → NC-A; #2 → NC-B (pedal drives the cart when de-energized)
+  - DAC1 buf out → NO-A; DAC2 buf out → NO-B
+  - DAC/op-amp GND tied to the pedal's sensor ground (not chassis)
   - +5 V / GND pass-through (pedal still gets power so even pedal sweeps the original sensors)
 - **Brake light tap**: 2-conductor from GEM brake light switch through PC817 optoisolator
 - **Power**: 12 V from Safety Box. Relay coil draws 30 mA peak.
@@ -288,7 +289,7 @@ This subset is the minimum for bench bring-up before going to the cart:
 - 3× TJA1051T/3 breakout ($12)
 - 2× MCP4725 ($10)
 - MCP6002 ($1)
-- Omron G8HE-1A7T ($7)
+- Omron G5V-2-DC12 DPDT ($3)
 - ISO1042 breakout ($10)
 - Pololu D24V50F5 (×2) ($30)
 - Belden 9841 wire (10 m) ($20)

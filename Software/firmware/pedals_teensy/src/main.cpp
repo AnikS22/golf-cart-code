@@ -60,16 +60,27 @@ constexpr uint8_t PIN_WHEEL_TOUCH   = 8;   // MPR121 IRQ (active LOW on touch)
 // pins 9, 10, A0 freed by Kartech transition (formerly BTS7960 PWM + pot ADC).
 // CAN3 (pins 30/31) is now used for the Kartech J1939 bus instead.
 
+// Real-pedal sense (for `p` readout + `m` mirror mode). Tap each pedal wiper on
+// the PEDAL side of the relay (NC contact) through a 10k/10k divider — the
+// Teensy ADC is 3.3 V max and the pedal swings up to ~5 V. Teensy GND must be
+// tied to the pedal's sensor ground (the wire that reads 0 V on the pedal plug).
+constexpr uint8_t PIN_PEDAL_T1      = A0;  // pin 14
+constexpr uint8_t PIN_PEDAL_T2      = A1;  // pin 15
+constexpr float   PEDAL_DIV         = 2.0f;  // ponytail: calibration knob — measure real ratio with a meter
+static float read_pedal_v(uint8_t pin) { return analogRead(pin) / 4095.0f * 3.3f * PEDAL_DIV; }
+bool g_mirror = false;  // `m`: relay ON, DACs copy the live pedal
+
 // ─── Throttle calibration (CART_VISIT_DAY1 §4 — TUNE BEFORE FLIGHT) ─────────
-// At pedal rest: V1 ≈ 0.8 V, V2 ≈ 4.2 V (CTS-style mirrored Hall pair)
-// At pedal full: V1 ≈ 4.2 V, V2 ≈ 0.8 V
-// MCP4725 outputs 0..VDD (5V). The op-amp buffer presents 1 kΩ source to controller.
-// Convert V → 12-bit DAC code: code = round(V/5.0 * 4095)
+// MEASURED 2026-07-30 (~/Desktop/pedal_sweep.csv, 263k samples). NOT mirrored:
+// both channels rise together, V2 = 2.074*V1 - 0.094 (p99 err 0.09 V).
+//   V1 ("A"): rest 0.573 V, full ~1.54 V
+//   V2 ("E"): rest 1.087 V, full ~3.10 V
+// The old 0.8/4.2 mirrored guess put V2 at 4.2 V at rest → ECU rejects it.
 constexpr float DAC_VREF_V             = 5.0f;
-constexpr float V_REST_V1              = 0.8f;
-constexpr float V_FULL_V1              = 4.2f;
-constexpr float V_REST_V2              = 4.2f;
-constexpr float V_FULL_V2              = 0.8f;
+constexpr float V_REST_V1              = 0.573f;
+constexpr float V_FULL_V1              = 1.54f;
+constexpr float V_REST_V2              = 1.087f;
+constexpr float V_FULL_V2              = 3.10f;
 
 static inline uint16_t volts_to_code(float v) {
     if (v < 0) v = 0;
@@ -158,11 +169,30 @@ struct {
 
 uint32_t       g_jetson_hb_last_ms = 0;
 uint32_t       g_motion_hb_last_ms = 0;
+uint8_t        g_motion_state      = MASTER_STATE_DISENGAGED;  // from Motion HB
+// Jetson heartbeat `state` byte = the state the Jetson REQUESTS (the operator's
+// gamepad / supervisor speaks through it): FAULT = soft E-stop, ACTIVE edge =
+// engage (only from ARMED — ARM stays a physical dash button), ACTIVE→DISENGAGED
+// edge = disengage. A bridge that always sends 0 (gem_dbw_bridge today) never
+// produces an edge, so it is unaffected.
+uint8_t        g_jetson_req        = MASTER_STATE_DISENGAGED;
+uint8_t        g_jetson_req_prev   = MASTER_STATE_DISENGAGED;
+bool           g_jetson_engage_edge = false;
+bool           g_jetson_diseng_edge = false;
 master_state_t g_master_state      = MASTER_STATE_DISENGAGED;
 uint8_t        g_fault_flags       = 0;
 uint32_t       g_hb_counter        = 0;
 
 static constexpr uint32_t JETSON_HB_TIMEOUT_MS = WATCHDOG_TIMEOUT_MS;
+
+// Brake actuator driver (clutch/motor sequencing) and fail-safe levels.
+// FAULT is fail-to-APPLIED (brake_test_teensy's note: "the real brake must
+// fail-to-APPLIED") as long as the actuator still has 12 V. With the E-stop
+// loop open the Kilovac removes that 12 V, so stopping then relies on the
+// driver (Phase 1) or the fail-engage parking brake (Phase 4).
+kartech::Actuator g_kartech;
+constexpr uint16_t FAULT_BRAKE_PERMIL = 600;
+constexpr uint16_t STALE_BRAKE_PERMIL = 300;   // ACTIVE but commands stopped arriving
 
 // ─── Bench serial overrides (BENCH ONLY — bypasses DBW + state machine) ─────
 // -1 = no override, 0..1000 = forced value in permil. When active, drive_outputs()
@@ -187,6 +217,16 @@ static void on_dbw_rx(const CAN_message_t& f) {
     const uint32_t now = millis();
     switch (f.id) {
         case ID_JETSON_HEARTBEAT:
+            if (f.len == 8) {
+                jetson_heartbeat_t hb;
+                memcpy(&hb, f.buf, 8);
+                g_jetson_req = hb.state;
+                if (g_jetson_req == MASTER_STATE_ACTIVE && g_jetson_req_prev != MASTER_STATE_ACTIVE)
+                    g_jetson_engage_edge = true;
+                if (g_jetson_req == MASTER_STATE_DISENGAGED && g_jetson_req_prev == MASTER_STATE_ACTIVE)
+                    g_jetson_diseng_edge = true;
+                g_jetson_req_prev = g_jetson_req;
+            }
             g_jetson_hb_last_ms = now;
             break;
         case ID_THROTTLE_CMD:
@@ -208,6 +248,11 @@ static void on_dbw_rx(const CAN_message_t& f) {
             }
             break;
         case ID_MCU_HB_MOTION:
+            if (f.len == 8) {
+                mcu_heartbeat_t hb;
+                memcpy(&hb, f.buf, 8);
+                g_motion_state = hb.state;
+            }
             g_motion_hb_last_ms = now;
             break;
         default:
@@ -374,6 +419,22 @@ static void step_state_machine() {
         }
     }
 
+    // Motion Teensy faulted (EPAS error, driver torque override, its own
+    // watchdogs): steering is gone, so the whole system must stop. Previously
+    // Pedals ignored Motion's state byte and kept driving the throttle.
+    if (g_motion_state == MASTER_STATE_FAULT && g_master_state != MASTER_STATE_FAULT &&
+        now - g_motion_hb_last_ms <= JETSON_HB_TIMEOUT_MS) {
+        set_fault(FAULT_EPAS_FAULT, "Motion Teensy reports FAULT");
+    }
+
+    // Jetson requests (operator gamepad / supervisor, via the HB state byte)
+    if (g_jetson_req == MASTER_STATE_FAULT && g_master_state != MASTER_STATE_FAULT &&
+        now - g_jetson_hb_last_ms <= JETSON_HB_TIMEOUT_MS) {
+        set_fault(FAULT_WATCHDOG, "Jetson requested E-stop");
+    }
+    if (g_jetson_diseng_edge) { g_jetson_diseng_edge = false; disengage("Jetson request"); }
+    if (g_jetson_engage_edge) { g_jetson_engage_edge = false; try_engage(); }
+
     // Button edges
     if (btn_arm.pressed_now())     try_arm();
     if (btn_engage.pressed_now())  try_engage();
@@ -404,6 +465,8 @@ static void print_serial_help() {
     Serial.println(F("  clutch off   clutch_off frame"));
     Serial.println(F("  full         brake_full preset"));
     Serial.println(F("  release      release_to_stock preset"));
+    Serial.println(F("  p            print real pedal T1/T2 volts"));
+    Serial.println(F("  m            mirror: relay ON, DACs copy pedal (m again = off)"));
     Serial.println(F("  s            status snapshot"));
     Serial.println(F("  x            clear all overrides"));
     Serial.println(F("  ?            this help"));
@@ -429,7 +492,17 @@ static void process_serial() {
         } else if (p[0] == 'x' || p[0] == 'X') {
             g_serial_brake_override    = -1;
             g_serial_throttle_override = -1;
+            g_mirror                   = false;
             Serial.println(F("[serial] overrides cleared"));
+        } else if (p[0] == 'p' && p[1] == 0) {
+            Serial.print(F("[pedal] T1=")); Serial.print(read_pedal_v(PIN_PEDAL_T1), 3);
+            Serial.print(F(" V  T2="));     Serial.print(read_pedal_v(PIN_PEDAL_T2), 3);
+            Serial.println(F(" V"));
+        } else if (p[0] == 'm' && p[1] == 0) {
+            g_mirror = !g_mirror;
+            g_serial_throttle_override = -1;
+            Serial.println(g_mirror ? F("[serial] MIRROR ON (relay ON, DAC = pedal)")
+                                    : F("[serial] mirror off"));
         } else if (p[0] == 's' && (p[1] == 0 || p[1] == ' ')) {
             Serial.print(F("state=")); Serial.print(int(g_master_state));
             Serial.print(F(" fault=0x")); Serial.print(g_fault_flags, HEX);
@@ -481,13 +554,16 @@ static void process_serial() {
 static void drive_outputs() {
     // Relay: energized when ACTIVE (normal) OR when serial throttle override is set
     const bool serial_throttle_active = (g_serial_throttle_override >= 0);
-    const bool relay_on = serial_throttle_active ||
+    const bool relay_on = g_mirror || serial_throttle_active ||
                           (g_master_state == MASTER_STATE_ACTIVE && g_thr.enable);
-    digitalWrite(PIN_RELAY_COIL, relay_on ? HIGH : LOW);
 
-    // Throttle: write DAC pair (will be ignored if relay is open)
+    // Throttle: write DAC pair BEFORE closing the relay, so the controller
+    // never sees a stale/high value at switchover (high-pedal lockout).
     uint16_t throttle = 0;
-    if (serial_throttle_active) {
+    if (g_mirror) {
+        dac1.setVoltage(volts_to_code(read_pedal_v(PIN_PEDAL_T1)), false);
+        dac2.setVoltage(volts_to_code(read_pedal_v(PIN_PEDAL_T2)), false);
+    } else if (serial_throttle_active) {
         throttle = (uint16_t)g_serial_throttle_override;
         if (throttle > 250) throttle = 250;  // governor cap, even on bench
     } else if (relay_on) {
@@ -500,34 +576,34 @@ static void drive_outputs() {
             if (throttle > 250) throttle = 250;  // ~25% throttle ≈ 5 mph
         }
     }
-    set_throttle_dacs(throttle);
+    if (!g_mirror) set_throttle_dacs(throttle);
+    digitalWrite(PIN_RELAY_COIL, relay_on ? HIGH : LOW);
 
-    // Brake — Kartech 1A001HAJ on CAN3 (J1939, 250 kbps).
-    //
-    // Continuous proportional control: send_brake_permil(0..1000) maps to
-    // 14-bit Kartech positions in the observed useful band
-    // [POS_RELEASE_STOCK=3520 .. POS_FULL_BRAKE=3009]. Higher brake_permil =
-    // lower position = more brake force. See kartech_brake.h header for the
-    // protocol derivation.
-    //
-    // Brake is engaged ONLY when ACTIVE, brake_cmd.enable, and the watchdog
-    // is fresh. Otherwise the actuator is commanded back to RELEASE so a
-    // stale command can't keep the mechanical brake held down.
+    // Brake — Kartech 1A001HAJ on CAN3 (J1939, 250 kbps), bench-proven protocol
+    // (kartech_brake.h). What the actuator does in each state:
+    //   bench serial override  → that level
+    //   FAULT                  → FAULT_BRAKE_PERMIL (fail-to-applied)
+    //   ACTIVE, cmd fresh      → brake_cmd.brake_permil
+    //   ACTIVE, cmd stale      → STALE_BRAKE_PERMIL (controlled stop, not a fault)
+    //   DISENGAGED / ARMED     → released and clutch off (driver's foot only)
     static uint32_t last_kartech_ms = 0;
     const uint32_t now2 = millis();
-    if (now2 - last_kartech_ms >= 20) {   // 50 Hz
+    if (now2 - last_kartech_ms >= 20) {   // 50 Hz (actuator failsafe is 1 s)
         last_kartech_ms = now2;
-        uint16_t demand;
+        uint16_t demand = 0;
+        bool engage = false;
         if (g_serial_brake_override >= 0) {
-            demand = (uint16_t)g_serial_brake_override;       // bench override
-        } else {
-            const bool brake_active =
-                (g_master_state == MASTER_STATE_ACTIVE) &&
-                g_brk.enable &&
-                (now2 - g_brk.last_rx_ms < WATCHDOG_TIMEOUT_MS);
-            demand = brake_active ? g_brk.brake_permil : 0;
+            demand = (uint16_t)g_serial_brake_override;
+            engage = true;
+        } else if (g_master_state == MASTER_STATE_FAULT) {
+            demand = FAULT_BRAKE_PERMIL;
+            engage = true;
+        } else if (g_master_state == MASTER_STATE_ACTIVE) {
+            const bool fresh = g_brk.enable && (now2 - g_brk.last_rx_ms < WATCHDOG_TIMEOUT_MS);
+            demand = fresh ? g_brk.brake_permil : STALE_BRAKE_PERMIL;
+            engage = true;
         }
-        kartech::send_brake_permil(kartech_can, demand);
+        g_kartech.update(kartech_can, now2, demand, engage);
     }
 }
 
@@ -550,6 +626,8 @@ void setup() {
     Serial.print("[pedals] FW v");
     Serial.print(PEDALS_FW_VERSION);
     Serial.println(" booting");
+
+    analogReadResolution(12);
 
     // I²C + DACs
     Wire.begin();

@@ -129,14 +129,16 @@ typedef struct __attribute__((packed)) {
 } jetson_heartbeat_t;
 
 typedef struct __attribute__((packed)) {
-    int16_t  angle_centideg;       /* commanded steering wheel angle, hundredths of a degree */
-    uint16_t max_rate_centideg_s;  /* slew limiter, hundredths/sec */
+    int16_t  angle_decideg;        /* commanded HANDWHEEL angle, tenths of a degree, + = LEFT (REP-103).
+                                      Was hundredths: int16 then topped out at +-327.67 deg = only
+                                      20.5 deg at the road wheel (lock is 28 deg x 16 = 448 deg). */
+    uint16_t max_rate_decideg_s;   /* slew limiter, tenths of a degree per second */
     uint8_t  enable;               /* 1 = autonomous control active */
     uint8_t  reserved[3];
 } steer_cmd_t;
 
 typedef struct __attribute__((packed)) {
-    int16_t  angle_centideg;       /* measured steering wheel angle */
+    int16_t  angle_decideg;        /* measured handwheel angle, tenths of a degree, + = LEFT */
     int16_t  motor_current_mA;
     uint8_t  fault_flags;
     uint8_t  epas_state;           /* 0=local, 1=remote-active, 2=remote-faulted */
