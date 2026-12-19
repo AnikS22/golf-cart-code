@@ -164,10 +164,11 @@ class GemDBWBridge(Node):
         if abs(speed_mps) > GOVERNED_SPEED_MPS:
             speed_mps = math.copysign(GOVERNED_SPEED_MPS, speed_mps)
 
-        # Convert: road-wheel rad → handwheel centi-degrees (CAN payload unit)
+        # Convert: road-wheel rad → handwheel DECI-degrees (CAN payload unit;
+        # centidegrees overflowed int16 above 20.5° road-wheel — see dbw_can_protocol.h)
         wheel_rad = steer_rad_road * STEERING_RATIO
-        wheel_centideg = int(round(wheel_rad * 18000.0 / math.pi))
-        wheel_centideg = max(-32767, min(32767, wheel_centideg))
+        wheel_decideg = int(round(wheel_rad * 1800.0 / math.pi))
+        wheel_decideg = max(-32767, min(32767, wheel_decideg))
 
         # Convert: speed (m/s) → throttle permil (linear; Pedals Teensy
         # caps at 250 anyway, so this is just a Phase 1 placeholder).
@@ -188,7 +189,7 @@ class GemDBWBridge(Node):
 
         # Pack and send
         self._send(ID_STEER_CMD,
-                   struct.pack("<hHB3s", wheel_centideg, 18000, enable_byte, b"\x00\x00\x00"))
+                   struct.pack("<hHB3s", wheel_decideg, 1800, enable_byte, b"\x00\x00\x00"))
         self._send(ID_THROTTLE_CMD,
                    struct.pack("<HB5s", throttle_permil, enable_byte, b"\x00\x00\x00\x00\x00"))
         self._send(ID_BRAKE_CMD,
@@ -246,10 +247,10 @@ class GemDBWBridge(Node):
             self.pub_master_state.publish(UInt8(data=int(master_state)))
 
         elif msg.arbitration_id == ID_STEER_STATUS:
-            angle_centideg, motor_current_mA, fault_flags, epas_state, epas_err = \
+            angle_decideg, motor_current_mA, fault_flags, epas_state, epas_err = \
                 struct.unpack("<hhBBH", d)
-            # centideg of handwheel → rad of road wheel
-            steering_rad_road = (angle_centideg * math.pi / 18000.0) / STEERING_RATIO
+            # decideg of handwheel → rad of road wheel
+            steering_rad_road = (angle_decideg * math.pi / 1800.0) / STEERING_RATIO
             self.cached["steering_rad"] = steering_rad_road
             self.cached["fault_flags"]  = fault_flags
             self.pub_steering_rad.publish(Float32(data=float(steering_rad_road)))

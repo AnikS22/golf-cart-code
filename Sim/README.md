@@ -5,6 +5,10 @@ Gazebo Harmonic digital twin of the GEM E4 on FAU Boca campus.
 > **What we're doing here:** see [`SIM_PURPOSE.md`](SIM_PURPOSE.md).
 > **Sim ↔ real parity rules:** see [`digital_twin_consistency.md`](digital_twin_consistency.md).
 
+> **Also here (Mac-native, no ROS/Gazebo):**
+> - [`sidewalk_sim/`](sidewalk_sim/README.md): GEM E4 on cart-legal sidewalks, crosswalks and curbs, with pedestrians (MetaUrban). Includes a Hybrid A* planner and an expert driver, closed-loop metrics, and a narrow/wide dashcam dataset writer in openpilot label format.
+> - `openpilot_sim/`: Comma's road model driving the GEM in MetaDrive.
+
 ## Layout (canonical)
 
 ```

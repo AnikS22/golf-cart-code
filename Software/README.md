@@ -4,6 +4,9 @@ Drive-by-wire firmware (Teensy 4.1) + autonomy stack (Jetson AGX Orin, ROS 2 Hum
 
 Master plan: `~/.claude/plans/i-need-your-help-hashed-dongarra.md` (PART B — Software).
 
+**Self-driving runtime: `gem_drive/`** (one camera + GPS → camera model → DBW CAN,
+tested in SIL against the real firmware). See `gem_drive/README.md` for install and bring-up.
+
 ## Folder layout (to populate)
 
 ```

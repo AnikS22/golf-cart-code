@@ -56,3 +56,6 @@ Software/teleop_serial/gem_gamepad_map.json
 
 # Agent notes (local only)
 CLAUDE.md
+
+# per-bench Teensy USB serials (python -m gem_drive.teensy register)
+Software/firmware/teensies.json

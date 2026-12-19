@@ -1,0 +1,13 @@
+# rebuild via setup.sh — do NOT commit
+.venv/
+metaurban_upstream/
+out/
+data/
+*.mp4
+*.npz
+__pycache__/
+sil/build/
+models/
+*.onnx
+*.pt
+*.bak
